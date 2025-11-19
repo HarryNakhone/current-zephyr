@@ -1,0 +1,27 @@
+&usart1 {
+
+     dmas = <&dma2 7 4 STM32_DMA_PERIPH_TX STM32_DMA_FIFO_FULL>,
+           <&dma2 2 4 STM32_DMA_PERIPH_RX STM32_DMA_FIFO_FULL>;
+    dma-names = "tx", "rx";
+    fifo-enable;
+	
+};
+
+&dma2 {
+    status = "okay";
+};
+
+&i2c1 {
+    status = "okay";
+
+    pca_pwm: pca9685@40 {
+        compatible = "nxp,pca9685";
+        label = "PCA9685";
+        status = "okay";
+        reg = <0x40>;
+        #pwm-cells = <3>;
+    };
+
+};
+
+

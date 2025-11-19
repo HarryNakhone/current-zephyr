@@ -1,0 +1,18 @@
+
+&spi2 {
+    status = "okay";
+    pinctrl-0 = <&spi2_nss_pb12 &spi2_sck_pb13 &spi2_miso_pb14 &spi2_mosi_pb15>;
+    pinctrl-names = "default";
+};
+
+&i2c2{
+    status = "okay";
+
+    pca: pca9685@40 {
+        compatible = "nxp,pca9685-pwm";
+        label = "PCA9685";
+        status = "okay";
+        reg = <0x40>;
+        #pwm-cells = <3>;
+    };
+};

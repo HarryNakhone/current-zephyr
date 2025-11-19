@@ -1,0 +1,83 @@
+# Copyright (c) 2021 Nordic Semiconductor
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+    InvenSense ICM-20649 Six-Axis (Gyro + Accelerometer). See more
+    info at https://invensense.tdk.com/products/motion-tracking/6-axis/icm-20649/
+
+compatible: "invensense,icm20649"
+
+include: [sensor-device.yaml, i2c-device.yaml]
+
+properties:
+  irq-gpios:
+    type: phandle-array  
+    description: |
+      The INT signal default configuration is active-high.  The
+      property value should ensure the flags properly describe the
+      signal that is presented to the driver.
+      This property is required when the trigger mode is used.
+
+  gyro-sr-div:
+    type: int
+    required: true
+    description: |
+      Default gyrscope sample rate divider. This divider is only effective
+      when gyro-dlpf is in range 5-184.
+      rate = sample_rate / (1 + gyro-sr-div)
+      Valid range: 0 - 255
+
+  gyro-dlpf:
+    type: int
+    required: true
+    description: |
+      Gyroscope digital low pass filter cutoff frequency in Hz. The driver will map this frequency to the correct GYRO_DLPFCFG register value.
+    enum:
+      - 197
+      - 152
+      - 120
+      - 51
+      - 24
+      - 12
+      - 6
+      - 361
+
+  gyro-fs:
+    type: int
+    required: true
+    description: |
+      Default full scale of gyroscope. (Unit - DPS).
+      Maps to GYRO_FS_SEL field in Gyroscope Configuration setting.
+    enum:
+      - 500
+      - 1000
+      - 2000
+      - 4000
+
+  accel-fs:
+    type: int
+    required: true
+    description: |
+      Default full scale of accelerometer. (Unit - g)
+      Maps to ACCEL_FS_SEL field in Accelerometer Configuration setting
+    enum:
+      - 4
+      - 8
+      - 16
+      - 30
+
+  accel-dlpf:
+    type: string
+    required: true
+    description: |
+      Default digital low pass filter frequency of accelerometer.
+      Maps to DLPF_CFG field in Accelerometer Configuration 2 setting.
+    enum:
+      - "246.0"
+      - "246.0a"
+      - "111.4"
+      - "50.4"
+      - "23.9"
+      - "11.5"
+      - "5.7"
+      - "473"

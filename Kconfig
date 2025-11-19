@@ -1,0 +1,25 @@
+menu "Zephyr"
+source "Kconfig.zephyr"
+endmenu
+
+config MASTER_SPI
+    bool "build as Master node"
+    default y
+    select SPI
+    help
+        enable this if the board is Master mode
+        
+config SLAVE_SPI
+    bool "build as slave"
+    default n
+    select SPI
+    help
+        enable this if the board is Slave mode
+
+config MASTER_FILE 
+    bool "using master file"
+    default y
+
+config SLAVE_FILE 
+    bool "using slave file"
+    default n

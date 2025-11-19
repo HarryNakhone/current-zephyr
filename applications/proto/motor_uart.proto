@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+message SystemData {
+    int32 motor_left = 1;
+    int32 motor_left_2 = 2;
+    int32 motor_right = 3;
+    int32 motor_right_2 = 4;
+    int32 motor_speed = 5;
+    int32 servo_direction = 6;
+}

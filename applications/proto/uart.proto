@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+message SensorData{
+    int32 thumbf = 1;
+    int32 indexf = 2;
+    int32 middlef = 3;
+    int32 ringf = 4;
+    int32 pinkyf = 5;
+}

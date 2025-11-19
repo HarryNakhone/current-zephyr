@@ -1,0 +1,106 @@
+/{
+
+
+    aliases {
+        in1 = &in1_pin;
+        in2 = &in2_pin;
+        in3 = &in3_pin;
+        in4 = &in4_pin;
+        pmotor = &motor_pwm0;
+        pmotor2 = &motor_pwm1;
+    };
+
+	servo: servo {
+		compatible = "pwm-servo";
+		pwms = <&pwm2 1 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+		min-pulse = <PWM_USEC(750)>;
+		max-pulse = <PWM_USEC(2500)>;
+       
+	};
+
+    
+
+    gpio_keys{
+        compatible = "gpio-keys";
+        in1_pin: in1_pin{
+            gpios = <&gpiob 11 GPIO_ACTIVE_HIGH>;
+            label = "IN1";
+        };
+
+         in2_pin: in2_pin{
+            gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+            label = "IN2";
+        };
+
+         in3_pin: in3_pin{
+            gpios = <&gpiob 12 GPIO_ACTIVE_HIGH>;
+            label = "IN3";
+        };
+
+         in4_pin: in4_pin{
+            gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
+            label = "IN4";
+        };
+    };
+
+    pwm_motor{
+        compatible = "pwm-leds";
+
+        motor_pwm0: motor_pwm0{
+            status = "okay";
+            pwms = <&pwm3 1 PWM_USEC(500) PWM_POLARITY_NORMAL>;
+            label = "ENA_PWM";
+        };
+
+        motor_pwm1: motor_pwm1{
+            status = "okay";
+            pwms = <&pwm3 2 PWM_USEC(500) PWM_POLARITY_NORMAL>;
+            label = "ENA2_PWM";
+        };
+
+
+    };
+};
+
+&usart3 {
+    status = "okay";
+	pinctrl-0 = <&usart3_tx_pd8 &usart3_rx_pd9>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+
+     dmas = <&dma1 3 4 STM32_DMA_PERIPH_TX STM32_DMA_FIFO_FULL>,
+           <&dma1 1 4 STM32_DMA_PERIPH_RX STM32_DMA_FIFO_FULL>;
+    dma-names = "tx", "rx";
+    fifo-enable;
+	
+};
+
+&dma1 {
+    status = "okay";
+};
+
+
+
+&pinctrl {
+    usart3_tx_pd8: usart3_tx_pd8 {
+        pinmux = <STM32_PINMUX('D', 8, AF7)>;
+
+    };
+
+
+    usart3_rx_pd9: usart3_rx_pd9 {
+        pinmux = <STM32_PINMUX('D', 9, AF7)>;
+    };
+
+
+};
+
+&timers3 {
+    status = "okay";
+
+    pwm3: pwm{
+        status = "okay";
+        pinctrl-0 = <&tim3_ch1_pa6 &tim3_ch2_pa7>;
+        pinctrl-names = "default";
+    };
+};
