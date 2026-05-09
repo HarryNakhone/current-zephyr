@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.13.1)
+
+
+list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_SOURCE_DIR}/services/Pca_service)
+
+# Find Zephyr after setting extra modules
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(flex_arm)
+
+set(BOARD_FLASH_RUNNER stm32cubeprogrammer)
+
+# Include local headers
+target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/services/Pca_service)
+
+
+target_sources(app PRIVATE applications/nrf_dog_two.c)
+
+
+target_sources(app PRIVATE applications/nrf_dog.c)
+
+CONFIG_MAIN_STACK_SIZE=8192
+CONFIG_GPIO=y
+CONFIG_I2C=y
+CONFIG_ZSL_SINGLE_PRECISION=y
+# CONFIG_MASTER_SPI=n
+# CONFIG_MASTER_FILE=n
+CONFIG_MPU9250=n
+CONFIG_MPU9250_TRIGGER_GLOBAL_THREAD=n
+# CONFIG_SLAVE_FILE=y
+CONFIG_SENSOR=y
+# CONFIG_SLAVE_SPI=y
+CONFIG_PWM=y
+CONFIG_PWM_PCA9685=n
+# CONFIG_REQUIRES_FULL_LIBC=y
+CONFIG_REQUIRES_FLOAT_PRINTF=y
+CONFIG_DEBUG=y
+#CONFIG_CMSIS_DSP=y
+#CONFIG_CMSIS_DSP_FILTERING=y
+CONFIG_LOG=y
+CONFIG_SERIAL=y
+CONFIG_FPU=y
+CONFIG_ADC=y
+CONFIG_SPI=y
+CONFIG_SPI_LOG_LEVEL_OFF=y
+CONFIG_LOG_DEFAULT_LEVEL=3
+# CONFIG_MPU_LOG_LEVEL_OFF=y
+CONFIG_CBPRINTF_FP_SUPPORT=y
+CONFIG_MPU9250_MAGN_EN=n
+CONFIG_ZSL=y
+CONFIG_INIT_STACKS=y
+
+cmake_minimum_required(VERSION 3.13.1)
+
+
+list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_SOURCE_DIR}/services/Flex_sensor_service ${CMAKE_CURRENT_SOURCE_DIR}/modules/lib/zscilib ${CMAKE_CURRENT_SOURCE_DIR}/services/Mpu_service)
+
+# Find Zephyr after setting extra modules
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(flex_arm)
+
+set(BOARD_FLASH_RUNNER stm32cubeprogrammer)
+
+# Include local headers
+target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/services/Flex_sensor_service ${CMAKE_CURRENT_SOURCE_DIR}/modules/lib/zscilib ${CMAKE_CURRENT_SOURCE_DIR}/services/Mpu_service)
+
+target_sources(app PRIVATE applications/nrf_dog.c)

@@ -1,0 +1,124 @@
+/ {
+	zephyr,user {
+		
+		io-channels = <&adc1 0>, <&adc1 1>,  <&adc1 8>,  <&adc1 11>, <&adc1 15>;
+	};
+
+    nrf24_pins {
+        compatible = "gpio-keys";
+        ce_pin: ce_pin {
+            gpios = <&gpiob 6 GPIO_ACTIVE_HIGH>;
+            label = "CE";
+        };
+    };
+};
+
+
+&spi1{
+    status = "disabled";
+};
+
+&i2c1{
+
+    status = "okay";
+
+    mpu_sensor: mpu9250@68{
+
+        compatible = "invensense,mpu9250";
+        reg = <0x68>;
+        irq-gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;
+
+        gyro-sr-div = <30>;
+        gyro-dlpf = <20>;
+        gyro-fs = <500>;
+        accel-fs = <4>;
+        accel-dlpf = "21.2";
+
+    };
+
+    mpu_sensor_two: mpu9250@69{
+
+        compatible = "invensense,mpu9250";
+        reg = <0x69>;
+        irq-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;
+
+        gyro-sr-div = <30>;
+        gyro-dlpf = <20>;
+        gyro-fs = <500>;
+        accel-fs = <4>;
+        accel-dlpf = "21.2";
+    };
+    
+};
+
+
+
+&spi2{
+
+    status = "okay";
+    pinctrl-0 = <&spi2_nss_pb12 &spi2_sck_pb13 &spi2_miso_pb14 &spi2_mosi_pb15>;
+    pinctrl-names = "default";
+    cs-gpios = <&gpiob 12 GPIO_ACTIVE_LOW>;
+
+    nrf24: nrf24@0{
+        compatible = "vnd,spi-device";
+        reg= <0>;
+        label = "NRF";
+        spi-max-frequency = <500000>;       
+        spi-cpol;                            
+        spi-cpha; 
+    };
+};
+
+&adc1 {
+    status = "okay";
+    pinctrl-0 = <&adc1_in0_pa0 &adc1_in1_pa1 &adc1_in8_pb0 &adc1_in11_pc1 &adc1_in15_pc5>;
+    pinctrl-names = "default";
+    st,adc-clock-source = "SYNC";
+    st,adc-prescaler = <2>;
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    channel@0 {
+        reg = <0>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@1 {
+        reg = <1>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@8 {
+        reg = <8>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+    channel@11 {
+        reg = <11>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+
+     channel@15 {
+        reg = <15>;
+        zephyr,gain = "ADC_GAIN_1";
+        zephyr,reference = "ADC_REF_INTERNAL";
+        zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+        zephyr,resolution = <12>;
+    };
+};
+
+
+

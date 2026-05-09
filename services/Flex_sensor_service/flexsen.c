@@ -69,7 +69,7 @@ void flex_read_all(void)
             for (size_t i = 0U; i < ARRAY_SIZE(adc_channels); i++){
                 int32_t val_mv;
 
-                printk("- %s, channel %d: ", adc_channels[i].dev->name, adc_channels[i].channel_id);
+                // printk("- %s, channel %d: ", adc_channels[i].dev->name, adc_channels[i].channel_id); UNCOMMENT THIS
 
                 (void)adc_sequence_init_dt(&adc_channels[i],&sequence);
 
@@ -93,14 +93,14 @@ void flex_read_all(void)
 				    printk(" (value in mV not available)\n");
 			    } else {
                     data_sen.values[i] = val_mv;
-				    printk(" = %"PRId32" mV\n", val_mv);
+				   /// printk(" = %"PRId32" mV\n", val_mv);  UNCOMMENT THIS
                     
 			    }
             }
 
             k_mutex_unlock(&sensor_mutex);
 
-            k_sleep(K_MSEC(1000));
+            k_sleep(K_MSEC(15));
         }
   
 }

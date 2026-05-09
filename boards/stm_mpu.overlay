@@ -1,0 +1,37 @@
+&spi1{
+    status = "disabled";
+};
+
+&i2c1{
+
+    status = "okay";
+
+    mpu_sensor: mpu9250@68{
+
+        compatible = "invensense,mpu9250";
+        reg = <0x68>;
+        irq-gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;
+
+        gyro-sr-div = <30>;
+        gyro-dlpf = <20>;
+        gyro-fs = <500>;
+        accel-fs = <4>;
+        accel-dlpf = "21.2";
+
+    };
+
+    mpu_sensor_two: mpu9250@69{
+
+        compatible = "invensense,mpu9250";
+        reg = <0x69>;
+        irq-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;
+
+        gyro-sr-div = <30>;
+        gyro-dlpf = <20>;
+        gyro-fs = <500>;
+        accel-fs = <4>;
+        accel-dlpf = "21.2";
+    };
+    
+};
+

@@ -1,15 +1,32 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/drivers/spi.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/random/random.h>
 #include <zephyr/sys/printk.h>
+#include "flexsen.h"
+#include <string.h>
+#include "mpu92.h"
 
+/// Stack for reading Flex sensors thread
+#define STACK_SIZE 1024
+static K_THREAD_STACK_DEFINE(adc_stack, STACK_SIZE);
+static struct k_thread adc_thread_data;
+
+/// Stack for printing the thread
+static K_THREAD_STACK_DEFINE(print_stack, STACK_SIZE);
+static struct k_thread print_thread_data;
+
+/// Struct to hold flex sensor data (from flexsensor.h)
+Data_sen local_flex_data;
+
+/// nrf24 node from devicetree
 #define NRF24_NODE        DT_NODELABEL(nrf24)
 #define NRF24_SPI_NODE    DT_PARENT(NRF24_NODE)
 
-LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
+// LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
 static const struct device *spi_dev = DEVICE_DT_GET(NRF24_SPI_NODE);
 
@@ -39,14 +56,19 @@ typedef union{
        uint8_t f_3;
        uint8_t f_4;
        uint8_t f_5;
-       uint8_t yaw;
-       uint8_t pitch;
+       uint8_t f_6;
+       uint8_t f_7;
+    //    uint8_t yaw;
+    //    uint8_t pitch;
     } message_t;
 
     uint8_t data[7];
 } union_message_t;
 
-#define PAYLOAD_LENGTH 7
+///Declare global message data
+ union_message_t message_data;
+
+#define PAYLOAD_LENGTH 5
 
 #define R_REGISTER     0x00
 #define W_REGISTER     0x20
@@ -206,8 +228,6 @@ static void nrf_send_payload(uint8_t *buffer, uint8_t len){
 
 }
 
-
-
 static void nrf_init(const uint8_t addr[], uint8_t len, uint8_t data_size){
     ce_low();
     nrf_write_reg(STATUS_REG, 0x70);
@@ -231,9 +251,57 @@ static void nrf_init(const uint8_t addr[], uint8_t len, uint8_t data_size){
 
 }
 
+///***************** Int converter ************////
+uint8_t convert_to_u8(int32_t adc, int16_t min, int16_t max)
+{
+
+    if (adc < min) adc = min;
+    if (adc > max) adc = max;
+
+    return (uint8_t)((adc - min) * 255 / (max - min));
+}
+
+
+///***************** Flex Sensor ************////
+
+static void flex_thread (void *p1, void *p2, void *p3){
+    flex_read_all();
+}
+
+static void print_sensor(void *p1, void *p2, void *p3){
+    
+    while (1){
+        if(k_mutex_lock(&sensor_mutex, K_MSEC(5))==0){
+            //local_flex_data = data_sen;
+            float  yaw = get_atomic_float(&yaw_pitch_data.yaw);
+            float pitch = get_atomic_float(&yaw_pitch_data.pitch);
+
+            message_data.message_t.f_1 = convert_to_u8(data_sen.values[0], 620, 1220);
+            message_data.message_t.f_2 = convert_to_u8(data_sen.values[1], 600, 1230);
+            message_data.message_t.f_3 = convert_to_u8(data_sen.values[2], 470, 1020);
+            message_data.message_t.f_4 = convert_to_u8(data_sen.values[3], 540, 1140);
+            message_data.message_t.f_5 = convert_to_u8(data_sen.values[4], 480, 1220);
+
+            message_data.message_t.f_6 = (uint8_t)((int8_t)(yaw * 100));
+            message_data.message_t.f_7 = (uint8_t)((int8_t)(pitch * 100));
+
+            nrf_send_payload(message_data.data, sizeof(message_data.data));
+
+            printk("Data: %d, %d, %d, %d, %d, %d, %d \n", message_data.message_t.f_1, message_data.message_t.f_2, message_data.message_t.f_3, message_data.message_t.f_4, message_data.message_t.f_5, message_data.message_t.f_6, message_data.message_t.f_7);
+
+            k_mutex_unlock(&sensor_mutex);
+
+        } else{
+            printk("Could not lock mutex\n");   
+        }
+        k_sleep(K_MSEC(15));
+    }
+}
 
 void main(void)
 {
+
+    uint8_t val;
     printk("NRF24 Zephyr-based test starting...\n");
 
     if (!device_is_ready(spi_dev)) {
@@ -249,24 +317,10 @@ void main(void)
     gpio_pin_configure_dt(&ce_gpio, GPIO_OUTPUT_INACTIVE);
     ce_low();
 
-    uint8_t val;
-
-    k_msleep(150);
-
-     if (nrf_read_reg(STATUS_REG, &val) == 0) {
-            printk("STATUS_REG = 0x%02X\n", val);
-    }
-
-    k_msleep(150);
-
-     if (nrf_read_reg(CONFIG_REG, &val) == 0) {
-            printk("CONFIG_REG = 0x%02X\n", val);
-    }
-
     k_msleep(1000);
     uint8_t addr[5] = {0xE7, 0xE7, 0xE7, 0xE7, 0xE7};
 
-    nrf_init(addr, 5, 9);
+    nrf_init(addr, 5, 7); /// previously 7
 
     if (nrf_read_reg(STATUS_REG, &val) == 0) {
             printk("STATUS_REG After = 0x%02X\n", val);
@@ -278,36 +332,36 @@ void main(void)
             printk("CONFIG_REG After = 0x%02X\n", val);
     }
 
-    char msg[] = "Hello Dog";
-    size_t  len = sizeof(msg) - 1;
+     if (!flex_init()){
 
-
-    union_message_t message_data;
-
-    while (1){
-        // message_data.message_t.f_1 = sys_rand8_get();
-        // message_data.message_t.f_2 = sys_rand8_get();
-        // message_data.message_t.f_3 = sys_rand8_get();
-        // message_data.message_t.f_4 = sys_rand8_get();
-        // message_data.message_t.f_5 = sys_rand8_get();
-        // message_data.message_t.yaw = sys_rand8_get();
-        // message_data.message_t.pitch = sys_rand8_get();
-
-
-        printk("Sending payload...\n");
-
-        // nrf_send_payload(message_data.data, sizeof(message_data.data));
-
-         nrf_send_payload(msg, len);
-
-        printk("Payload: ");
-
-        // LOG_HEXDUMP_INF(message_data.data, sizeof(message_data.data), "SENT: ");
-      
-
-        k_msleep(2000);
-    
+        printk("Unable to set up flex init");
+        return;
     }
 
+    start_mpu_main();
 
+    k_tid_t adc_tid = k_thread_create(&adc_thread_data, adc_stack, K_THREAD_STACK_SIZEOF(adc_stack), flex_thread, NULL, NULL, NULL, 4, 0, K_NO_WAIT);
+
+    k_tid_t print_tid = k_thread_create(&print_thread_data, print_stack, K_THREAD_STACK_SIZEOF(print_stack), print_sensor, NULL, NULL, NULL, 5, 0, K_NO_WAIT);
+
+    // while (1){
+    //     message_data.message_t.f_1 = sys_rand8_get();
+    //     message_data.message_t.f_2 = sys_rand8_get();
+    //     message_data.message_t.f_3 = sys_rand8_get();
+    //     message_data.message_t.f_4 = sys_rand8_get();
+    //     message_data.message_t.f_5 = sys_rand8_get();
+      
+    //     printk("Sending payload...\n");
+
+    //     nrf_send_payload(message_data.data, sizeof(message_data.data));
+
+
+    //     printk("Payload: ");
+
+    //     LOG_HEXDUMP_INF(message_data.data, sizeof(message_data.data), "SENT: ");
+      
+
+    //     k_msleep(2000);
+    
+    // }
 }

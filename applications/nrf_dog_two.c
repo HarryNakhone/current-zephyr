@@ -4,9 +4,22 @@
 #include <zephyr/drivers/spi.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/printk.h>
+#include "pca96.h"
 
 #define NRF24_NODE        DT_NODELABEL(nrf24)
 #define NRF24_SPI_NODE    DT_PARENT(NRF24_NODE)
+
+#define MAX_PWM 2500000
+#define MIN_PWM 500000
+#define MAX_DA 255
+#define MIN_DA 0
+
+ServoData servo_data;
+
+/// Stack for receving  thread
+#define STACK_SIZE 1024
+static K_THREAD_STACK_DEFINE(pca_receive_stack, STACK_SIZE);
+static struct k_thread pca_receive_data;
 
 static const struct device *spi_dev = DEVICE_DT_GET(NRF24_SPI_NODE);
 
@@ -35,7 +48,7 @@ static const struct spi_config spi_cfg = {
 // =========================================================
 // Helper macros
 // =========================================================
-#define PAYLOAD_LENGTH 7
+#define PAYLOAD_LENGTH 7 /// previosuly 7
 
 #define R_REGISTER     0x00
 #define W_REGISTER     0x20
@@ -213,6 +226,38 @@ static void nrf_init(const uint8_t addr[], uint8_t len, uint8_t data_size){
 
 }
 
+void pca_receive_thread(void *p1, void *p2, void *p3){
+
+
+    uint8_t temp_buf[10];
+    
+     while (1){ 
+        uint8_t status = 0; 
+        nrf_read_reg(STATUS_REG, &status); 
+        if (status & (1<<6)){ 
+            nrf_read_payload(temp_buf, PAYLOAD_LENGTH); 
+            nrf_write_reg(STATUS_REG, 1<<6); 
+            temp_buf[PAYLOAD_LENGTH] = '\0'; 
+        
+            servo_data.s1 = temp_buf[0];
+            servo_data.s2 = temp_buf[1];
+            servo_data.s3 = temp_buf[2];
+            servo_data.s4 = temp_buf[3];
+            servo_data.s5 = temp_buf[4];
+            servo_data.s6 = temp_buf[5];
+            servo_data.s7 = temp_buf[6];
+
+            pca_robot_pwm_control(&servo_data, MIN_DA, MAX_DA, MIN_PWM, MAX_PWM);
+
+            printk("Payload received and sent: %d, %d, %d, %d, %d, %d, %d\n", temp_buf[0], temp_buf[1], temp_buf[2], temp_buf[3], temp_buf[4], temp_buf[5], temp_buf[6]); 
+
+       
+    } 
+    k_msleep(5); 
+}
+
+}
+
 
 void main(void)
 {
@@ -229,6 +274,8 @@ void main(void)
         printk("CE GPIO not ready!\n");
         return;
     }
+
+    pca_init();
     k_msleep(100);
     gpio_pin_configure_dt(&ce_gpio, GPIO_OUTPUT_INACTIVE);
     //ce_low();
@@ -250,7 +297,7 @@ void main(void)
     k_msleep(1000);
     uint8_t addr[5] = {0xE7, 0xE7, 0xE7, 0xE7, 0xE7};
 
-    nrf_init(addr,5, 9);
+    nrf_init(addr,5, 7);
 
     if (nrf_read_reg(STATUS_REG, &val) == 0) {
             printk("STATUS_REG After = 0x%02X\n", val);
@@ -262,31 +309,28 @@ void main(void)
             printk("CONFIG_REG After = 0x%02X\n", val);
     }
 
-    // uint8_t temp_buf[PAYLOAD_LENGTH];
-    // uint8_t msg[PAYLOAD_LENGTH] = {0};
-    printk("Start reading payload...\n");
-
-    const char msg[] = "Hello Dog"; 
-    size_t len = sizeof(msg) -1; 
-    uint8_t temp_buf[20]; 
-
+    //uint8_t temp_buf[10];
+    
     printk("Start reading payload...\n"); 
-    while (1){ 
-        uint8_t status = 0; 
-        nrf_read_reg(STATUS_REG, &status); 
-        if (status & (1<<6)){ 
-            nrf_read_payload(temp_buf, len); 
-            nrf_write_reg(STATUS_REG, 1<<6); 
-            temp_buf[len] = '\0'; 
+//     while (1){ 
+//         uint8_t status = 0; 
+//         nrf_read_reg(STATUS_REG, &status); 
+//         if (status & (1<<6)){ 
+//             nrf_read_payload(temp_buf, PAYLOAD_LENGTH); 
+//             nrf_write_reg(STATUS_REG, 1<<6); 
+//             temp_buf[PAYLOAD_LENGTH] = '\0'; 
         
-        if (memcmp(temp_buf, msg, len) == 0){ 
-            printk("Payload received: %s\n", temp_buf); 
-        } 
-        else{ 
-            printk("Payload received (mismatch): %s\n", temp_buf); 
-        } 
-    } 
-    k_msleep(5); 
-}
+//         if (sizeof(temp_buf) == 5){ 
+//             printk("Payload received: %d, %d, %d, %d, %d \n", temp_buf[0], temp_buf[1], temp_buf[2], temp_buf[3], temp_buf[4]); 
+//         } 
+//         else{ 
+//             printk("Payload received: %d, %d, %d, %d, %d \n", temp_buf[0], temp_buf[1], temp_buf[2], temp_buf[3], temp_buf[4]); 
+        
+//         } 
+//     } 
+//     k_msleep(5); 
+// }
+    
+     k_tid_t print_tid = k_thread_create(&pca_receive_data, pca_receive_stack, K_THREAD_STACK_SIZEOF(pca_receive_stack), pca_receive_thread, NULL, NULL, NULL, 3, 0, K_NO_WAIT);
     
 }
