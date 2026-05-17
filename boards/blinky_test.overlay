@@ -1,0 +1,17 @@
+/{
+	aliases {
+		led = &myled13;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		myled13: led_13 {
+			gpios = <&gpiod 13 GPIO_ACTIVE_LOW>;
+			};
+		};
+	};
+
+&orange_led_3 {
+
+	status = "disabled";
+};

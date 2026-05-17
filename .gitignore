@@ -3,3 +3,6 @@ zephyr/
 modules/
 .west/
 .venv/
+zephyr_instr.txt
+zephyr_build.sh
+zephyr-start
